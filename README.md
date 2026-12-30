@@ -25,6 +25,9 @@ for 1 s, and the next one goes back to "Get Ready".
 - **`-duration S`**: the run lasts S seconds, whatever the number of games. ESC
   before the end stops it (exit status 3, as in DBP_MEG).
 
+The same game is a [Gymnasium environment](python/README.md), for
+[fmri-gym](https://github.com/tomov/fmri-gym) and for agents.
+
 ## Flags
 
 Besides goxpyriment's own (`-w`, `-d N`, `-s ID`, `-config FILE`,

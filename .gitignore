@@ -3,3 +3,8 @@
 /site.toml
 /site.toml.bak
 /site.*.local.toml
+__pycache__/
+*.egg-info/
+.pytest_cache/
+/python/dist/
+.venv/
