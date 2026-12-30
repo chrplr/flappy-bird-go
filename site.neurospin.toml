@@ -1,0 +1,19 @@
+# Site file of the stimulation PC of the NeuroSpin MEG, with the same PC
+# settings as DBP_MEG's site.neurospin.toml (see site.example.toml for every
+# setting).
+
+center-shift-x = -195
+center-shift-y = -4
+magnification = 0.8
+
+# TTL device receiving the triggers
+ttl = "parallel:/dev/parport1"
+
+# TTL code at each press of the gamepad, an Arduino box that types
+# u d l r x y b (its a is broken), read from the gamepad's device
+button-ttl    = "b=130,x=131,y=132,l=133,r=134,u=135,d=136"
+button-device = "/dev/input/by-id/usb-Teensyduino_Keyboard_12625910-event-kbd"
+
+[flappy-bird]
+# both buttons flap. SPACE, G and ESC stay on the stim PC keyboard.
+controls = '{"controls": {"r": 0, "y": 0}, "labels": {"r": "R", "y": "Y"}}'

@@ -1,0 +1,90 @@
+# Site file: the defaults of the flags of flappy-bird on this PC.
+#
+# Copy this file to site.toml, at the root of the repository, and uncomment
+# the settings that differ from the built-in defaults. site.toml is not
+# tracked by git. The environment variable DBP_MEG_CONFIG names another file,
+# such as DBP_MEG's own site.toml, whose format is the same; -config FILE on
+# the command line names another one still.
+#
+# Keys are flag names without the dash (see bin/flappy-bird -h). A key at the
+# top applies to every program that reads the file; a key in the [flappy-bird]
+# table applies to this one only, and overrides the one at the top.
+#
+# The command line always wins. The file and every value taken from it are
+# written into the -info.txt of each run.
+
+# folder of the data files ("" = $GOXPY_DATA, else ~/goxpy_data); $GOXPY_DATA,
+# if set, wins over it
+# results-dir = ""
+
+# --- Display ---
+
+# monitor showing the game (-1 = primary)
+# d = -1
+
+# auto | on (exclusive fullscreen) | off (fullscreen-desktop)
+# exclusive-fullscreen = "auto"
+
+# resolution of the screen, WIDTHxHEIGHT ("" = keep the monitor's current mode)
+# resolution = "1920x1080"
+
+# real-time scheduling priority (1-99)
+# realtime-priority = 50
+# no-realtime = false
+
+# everything drawn, the photodiode square excepted, is magnified about the
+# centre of the screen, then shifted by screen pixels, right and up
+# center-shift-x = 0
+# center-shift-y = 0
+# magnification = 1
+
+# --- Onset markers ---
+
+# TTL device receiving the triggers: parallel:/dev/parport1, dlpio8:COM3,
+# megttlbox:/dev/ttyACM0, null... ("" = none, the default)
+# ttl = "parallel:/dev/parport1"
+
+# length of a TTL pulse in ms
+# ttl-ms = 5
+
+# square for a photodiode: its side in screen pixels, and its corner (tl, tr,
+# bl or br)
+# photodiode = true
+# photodiode-size = 100
+# photodiode-corner = "tl"
+
+# --- Response buttons ---
+
+# TTL code written at each press of a response box that emulates a keyboard, as
+# key=code,... ("" = none, the default). Linux only; see
+# internal/buttonttl/README.md
+# button-ttl = "b=130,x=131,y=132,l=133,r=134,u=135,d=136"
+# button-device = "/dev/input/by-id/usb-Arduino_LLC_Arduino_Leonardo-if02-event-kbd"
+
+# the button check after the instructions
+# button-check = true
+
+# --- Go screen ---
+
+# "Waiting for 'g' press..." before the instructions, and its TTL code
+# go-screen = true
+# go-key = "g"
+# ttl-go-code = 128
+
+# [flappy-bird]
+# the controls that flap (action 0): keyboard keys, or those of a game
+# controller (internal/controls/README.md)
+# controls = '{"controls": {"space": 0, "up": 0}}'
+# difficulty: the height of the gaps and the scrolling speed, in pixels of the
+# pictures
+# gap = 100
+# speed = 120
+
+# --- Gamepad preset ---
+#
+# For the gamepad of the NeuroSpin MEG, read as a keyboard: copy the "## "
+# lines into site.toml without the leading "## ". A DBP_MEG site file needs
+# them too, since the default keys are not on the gamepad.
+##
+## [flappy-bird]
+## controls = '{"controls": {"r": 0, "y": 0}, "labels": {"r": "R", "y": "Y"}}'

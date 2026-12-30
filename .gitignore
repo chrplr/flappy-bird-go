@@ -1,0 +1,5 @@
+/bin/
+/dist/
+/site.toml
+/site.toml.bak
+/site.*.local.toml

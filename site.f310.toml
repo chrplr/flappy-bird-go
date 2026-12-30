@@ -1,0 +1,11 @@
+# Response buttons of the Logitech F310 gamepad (switch at its back on X), or
+# of any gamepad that SDL reads as an Xbox one: A, LB and RB all flap.
+#
+#   cp site.f310.toml site.f310.local.toml       # not tracked by git
+#   DBP_MEG_CONFIG=$PWD/site.f310.local.toml bin/flappy-bird
+#
+# Add this PC's own settings (monitor, TTL device...) at the top of the copy.
+# The program refuses to start without the gamepad plugged in.
+
+[flappy-bird]
+controls = '{"controls": {"CONTROLLER_BUTTON_A": 0, "CONTROLLER_BUTTON_LEFTSHOULDER": 0, "CONTROLLER_BUTTON_RIGHTSHOULDER": 0}, "labels": {"CONTROLLER_BUTTON_A": "A", "CONTROLLER_BUTTON_LEFTSHOULDER": "LB", "CONTROLLER_BUTTON_RIGHTSHOULDER": "RB"}}'
