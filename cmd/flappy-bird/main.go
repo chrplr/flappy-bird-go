@@ -1,6 +1,8 @@
 // Copyright (2026) Christophe Pallier <christophe@pallier.org>
 // Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
+//go:build !js
+
 // Command flappy-bird is the game Flappy Bird, with the flags, triggers and
 // data files of the MEG programs of the Digital Brain Project (DBP_MEG): each
 // press makes the bird flap, and the player steers it through the gaps between
@@ -50,8 +52,9 @@ func main() {
 	// Registered before NewExperimentFromFlags, which calls flag.Parse().
 	var (
 		flagDuration = flag.Float64("duration", 0, "Run duration in seconds; 0: play until ESC")
-		flagGap      = flag.Float64("gap", defaultGap, fmt.Sprintf("Height of the gap between pipes (%g-%g), in pixels of the pictures", minGap, maxGap))
+		flagGap      = flag.Float64("gap", defaultGap, fmt.Sprintf("Height of the gap between pipes (%g-%g), in pixels of the pictures, once the easy start is over", minGap, maxGap))
 		flagSpeed    = flag.Float64("speed", defaultSpeed, fmt.Sprintf("Scrolling speed (%g-%g), in pixels of the pictures per second", minSpeed, maxSpeed))
+		flagEasy     = flag.Bool("easy-start", true, fmt.Sprintf("Start each game with gaps %g pixels higher (up to %g) and pipes %g pixels further apart, less so with each pipe until number %d; =false: the same difficulty throughout", easyGap, maxGap, easySpacing, easyPipes+1))
 		flagScale    = flag.Float64("scale", 0, "Screen pixels per pixel of the pictures; 0: the largest multiple of 0.5 that fits the screen")
 		flagSeed     = flag.Uint64("seed", 1, "Random seed of the pipes and colours, combined with the subject ID")
 		flagMute     = flag.Bool("mute", false, "No sounds")
@@ -194,6 +197,11 @@ func main() {
 		note("world_px: %g x %g  scale: %g  playfield_sdl: x %.0f y %.0f w %.0f h %.0f",
 			worldW, worldH, scale, v.field.X, v.field.Y, v.field.W, v.field.H)
 		note("gap_px: %g  speed_px_s: %g  pipe_spacing_px: %g", *flagGap, *flagSpeed, pipeSpacing)
+		if *flagEasy {
+			note("easy_start: on  extra_gap_px: %g  extra_spacing_px: %g  pipes: %d  max_gap_px: %g", easyGap, easySpacing, easyPipes, maxGap)
+		} else {
+			note("easy_start: off")
+		}
 		note("gravity_px_s2: %g  flap_px_s: %g  max_fall_px_s: %g  lockout_s: %g", gravity, flapV, maxFall, lockoutSec)
 		note("sound: %s", sound)
 		note("press_triggers: %s", pressPath)
@@ -230,7 +238,7 @@ func main() {
 			rc:   rc,
 			view: v,
 			snd:  snd,
-			game: NewGame(*flagGap, *flagSpeed, rand.New(rand.NewPCG(*flagSeed, exp.Subject.Seed()))),
+			game: NewGame(*flagGap, *flagSpeed, *flagEasy, rand.New(rand.NewPCG(*flagSeed, exp.Subject.Seed()))),
 			bot:  *flagBot,
 			codes: map[EventKind]byte{
 				EvGameStart: byte(*flagTTLGame), EvPoint: byte(*flagTTLPoint), EvCrash: byte(*flagTTLCrash),
@@ -376,7 +384,7 @@ func (r *runner) run(totalFrames int) error {
 		}
 		for _, e := range events {
 			w := row{event: string(e.Kind), tsNS: ts, game: g.Number, frame: frame, score: g.Score,
-				birdY: g.BirdCentre(), gapY: e.GapY, outcome: e.Hit}
+				birdY: g.BirdCentre(), gapY: e.GapY, gap: e.Gap, outcome: e.Hit}
 			if r.exp.Marker.TTLEnabled() {
 				if w.code = r.codes[e.Kind]; w.code != 0 {
 					r.markedNS = ts

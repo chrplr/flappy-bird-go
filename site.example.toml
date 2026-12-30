@@ -78,6 +78,7 @@
 # difficulty: the height of the gaps and the scrolling speed, in pixels of the
 # pictures
 # gap = 100
+# easy-start = false   # the same difficulty throughout a game
 # speed = 120
 
 # --- Gamepad preset ---

@@ -25,8 +25,13 @@ BIRD_INSET = 2.0  # the box tested for collisions is smaller than the picture
 BIRD_Y0 = (WORLD_H - BIRD_H) / 2  # top edge, before the game starts
 
 PIPE_W = 52.0
-PIPE_SPACING = 144.0
+PIPE_SPACING = 144.0  # from one pipe to the next, left edge to left edge
 FIRST_PIPE = 112.0  # scrolled from the start of a game to its first pipe
+
+# With an easy start, the first pipe has a gap higher by EASY_GAP and is followed by a space wider
+# by EASY_SPACING. Both extras shrink with each pipe, down to none from pipe number EASY_PIPES
+# (counted from 0) on.
+EASY_GAP, EASY_SPACING, EASY_PIPES = 80.0, 96.0, 30
 
 GRAVITY = 900.0  # px/s²
 FLAP_V = -270.0  # px/s
@@ -51,6 +56,7 @@ class Event:
 
     kind: str
     gap_y: float = 0.0  # pipe, point: the middle of the gap
+    gap: float = 0.0  # pipe, point: its height
     hit: str = ""  # crash: "pipe" or "ground"
 
 
@@ -60,6 +66,7 @@ class Pipe:
 
     x: float  # left edge
     gap_top: float
+    gap: float  # height of the gap
     passed: bool = False
 
 
@@ -73,8 +80,9 @@ class RandomSource(Protocol):
 class Game:
     """The state of one game."""
 
-    def __init__(self, gap: float, speed: float, rng: RandomSource) -> None:
-        self.gap, self.speed, self._rng = gap, speed, rng
+    def __init__(self, gap: float, speed: float, easy_start: bool,
+                 rng: RandomSource) -> None:
+        self.gap, self.speed, self.easy_start, self._rng = gap, speed, easy_start, rng
         self.state = State.READY
         self.clock = 0.0  # seconds since the state was entered
         self.since_crash = 0.0
@@ -83,6 +91,7 @@ class Game:
         self.pipes: list[Pipe] = []
         self.scroll = 0.0  # distance travelled by the ground
         self._next_pipe = FIRST_PIPE
+        self._pipe_count = 0
 
     def _enter(self, state: State) -> None:
         self.state, self.clock = state, 0.0
@@ -127,7 +136,7 @@ class Game:
             if not pipe.passed and pipe.x + PIPE_W / 2 <= BIRD_X + BIRD_W / 2:
                 pipe.passed = True
                 self.score += 1
-                events.append(Event("point", gap_y=pipe.gap_top + self.gap / 2))
+                events.append(Event("point", gap_y=pipe.gap_top + pipe.gap / 2, gap=pipe.gap))
         return events
 
     def _land(self) -> None:
@@ -152,10 +161,19 @@ class Game:
         self._next_pipe -= d
         if self._next_pipe > 0:
             return []
-        gap_top = GROUND_Y * 0.2 + self._rng.random() * (GROUND_Y * 0.6 - self.gap)
-        self.pipes.append(Pipe(WORLD_W + self._next_pipe, gap_top))
-        self._next_pipe += PIPE_SPACING
-        return [Event("pipe", gap_y=gap_top + self.gap / 2)]
+        gap, spacing = self.difficulty(self._pipe_count)
+        self._pipe_count += 1
+        gap_top = GROUND_Y * 0.2 + self._rng.random() * (GROUND_Y * 0.6 - gap)
+        self.pipes.append(Pipe(WORLD_W + self._next_pipe, gap_top, gap))
+        self._next_pipe += spacing
+        return [Event("pipe", gap_y=gap_top + gap / 2, gap=gap)]
+
+    def difficulty(self, n: int) -> tuple[float, float]:
+        """The height of the gap of the nth pipe, from 0, and the distance to the next one."""
+        if not self.easy_start:
+            return self.gap, PIPE_SPACING
+        ease = max(0.0, 1 - n / EASY_PIPES)
+        return min(self.gap + EASY_GAP * ease, MAX_GAP), PIPE_SPACING + EASY_SPACING * ease
 
     def _hit(self) -> str:
         """What the bird touches: "pipe", "ground" or "". It cannot fly over the upper pipe."""
@@ -165,7 +183,7 @@ class Game:
         top, bottom = self.y + BIRD_INSET, self.y + BIRD_H - BIRD_INSET
         for pipe in self.pipes:
             in_pipe = right > pipe.x and left < pipe.x + PIPE_W
-            if in_pipe and (top < pipe.gap_top or bottom > pipe.gap_top + self.gap):
+            if in_pipe and (top < pipe.gap_top or bottom > pipe.gap_top + pipe.gap):
                 return "pipe"
         return ""
 

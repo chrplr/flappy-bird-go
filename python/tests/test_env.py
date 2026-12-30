@@ -102,6 +102,13 @@ def test_render_does_not_change_the_game_nor_share_its_array():
     assert np.array_equal(first, copy)
 
 
+@pytest.mark.parametrize(("easy_start", "height"), [(True, 180), (False, 100)])
+def test_easy_start(easy_start, height):
+    steps = play(make(easy_start=easy_start), bot, max_steps=200)
+    first = next(obs for _, obs, _, _, info, *_ in steps if info["pipe"])
+    assert first[GAP_BOTTOM] - first[GAP_BOTTOM - 1] == pytest.approx(height, abs=1e-3)
+
+
 @pytest.mark.parametrize("fps", [60, 59.94, 144])
 def test_sound_lasts_as_long_as_the_frames(fps):
     steps = play(make(fps=fps), lambda obs, info: 0, max_steps=500)

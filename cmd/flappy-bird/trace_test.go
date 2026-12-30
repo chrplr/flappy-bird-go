@@ -26,6 +26,7 @@ type traceEvent struct {
 	Frame int       `json:"frame"`
 	Kind  EventKind `json:"kind"`
 	GapY  float64   `json:"gap_y"`
+	Gap   float64   `json:"gap"`
 	Hit   string    `json:"hit"`
 }
 
@@ -43,6 +44,7 @@ type trace struct {
 	Name    string        `json:"name"`
 	Gap     float64       `json:"gap"`
 	Speed   float64       `json:"speed"`
+	Easy    bool          `json:"easy_start"`
 	Hz      float64       `json:"hz"`
 	Frames  int           `json:"frames"`
 	Presses []int         `json:"presses"` // the frames with a press
@@ -51,16 +53,16 @@ type trace struct {
 	Samples []traceSample `json:"samples"` // every 5th frame, and the last
 }
 
-func playTrace(name string, gap, speed, hz float64, seed uint64, press func(*Game, int) bool) trace {
-	tr := trace{Name: name, Gap: gap, Speed: speed, Hz: hz}
-	g := NewGame(gap, speed, rand.New(rand.NewPCG(seed, 0)))
+func playTrace(name string, gap, speed float64, easy bool, hz float64, seed uint64, press func(*Game, int) bool) trace {
+	tr := trace{Name: name, Gap: gap, Speed: speed, Easy: easy, Hz: hz}
+	g := NewGame(gap, speed, easy, rand.New(rand.NewPCG(seed, 0)))
 	for f := 0; g.State != GameOver && f < 10000; f++ {
 		p := press(g, f)
 		if p {
 			tr.Presses = append(tr.Presses, f)
 		}
 		for _, e := range g.Step(1/hz, p) {
-			tr.Events = append(tr.Events, traceEvent{f, e.Kind, e.GapY, e.Hit})
+			tr.Events = append(tr.Events, traceEvent{f, e.Kind, e.GapY, e.Gap, e.Hit})
 			if e.Kind == EvPipe {
 				tr.GapTops = append(tr.GapTops, g.Pipes[len(g.Pipes)-1].GapTop)
 			}
@@ -79,12 +81,15 @@ func TestTraces(t *testing.T) {
 		return func(_ *Game, f int) bool { return f%n == 0 }
 	}
 	traces := []trace{
-		playTrace("bot", defaultGap, defaultSpeed, 60, 1, bot),
-		playTrace("bot at 120 Hz", defaultGap, defaultSpeed, 120, 2, bot),
-		playTrace("bot, wide and fast", 140, 200, 60, 3, bot),
-		playTrace("one press", defaultGap, defaultSpeed, 60, 4, every(10000)),
-		playTrace("up to the ceiling", defaultGap, defaultSpeed, 60, 5, every(3)),
-		playTrace("regular presses at 30 Hz", 200, 60, 30, 6, every(17)),
+		playTrace("bot", defaultGap, defaultSpeed, true, 60, 1, bot),
+		playTrace("past the easy start", defaultGap, defaultSpeed, true, 60, 1,
+			func(g *Game, _ int) bool { return autoplayTo(g, easyPipes+3) }),
+		playTrace("no easy start", defaultGap, defaultSpeed, false, 60, 1, bot),
+		playTrace("no easy start, 120 Hz", defaultGap, defaultSpeed, false, 120, 2, bot),
+		playTrace("wide and fast", 140, 200, true, 60, 3, bot),
+		playTrace("one press", defaultGap, defaultSpeed, true, 60, 4, every(10000)),
+		playTrace("up to the ceiling", defaultGap, defaultSpeed, true, 60, 5, every(3)),
+		playTrace("regular presses at 30 Hz", 200, 60, false, 30, 6, every(17)),
 	}
 	for _, tr := range traces {
 		if last := tr.Samples[len(tr.Samples)-1]; last.State != GameOver {
@@ -123,7 +128,7 @@ func TestTraces(t *testing.T) {
 // sameTrace allows for the last bits, which differ between processors.
 func sameTrace(a, b trace) bool {
 	near := func(x, y float64) bool { return math.Abs(x-y) < 1e-6 }
-	if a.Name != b.Name || a.Gap != b.Gap || a.Speed != b.Speed || a.Hz != b.Hz || a.Frames != b.Frames ||
+	if a.Name != b.Name || a.Gap != b.Gap || a.Speed != b.Speed || a.Easy != b.Easy || a.Hz != b.Hz || a.Frames != b.Frames ||
 		len(a.Presses) != len(b.Presses) || len(a.GapTops) != len(b.GapTops) ||
 		len(a.Events) != len(b.Events) || len(a.Samples) != len(b.Samples) {
 		return false
@@ -140,7 +145,7 @@ func sameTrace(a, b trace) bool {
 	}
 	for i, x := range a.Events {
 		y := b.Events[i]
-		if x.Frame != y.Frame || x.Kind != y.Kind || x.Hit != y.Hit || !near(x.GapY, y.GapY) {
+		if x.Frame != y.Frame || x.Kind != y.Kind || x.Hit != y.Hit || !near(x.GapY, y.GapY) || !near(x.Gap, y.Gap) {
 			return false
 		}
 	}

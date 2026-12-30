@@ -13,7 +13,7 @@ import (
 const dt60 = 1.0 / 60
 
 func newTestGame(seed uint64) *Game {
-	return NewGame(defaultGap, defaultSpeed, rand.New(rand.NewPCG(seed, 0)))
+	return NewGame(defaultGap, defaultSpeed, true, rand.New(rand.NewPCG(seed, 0)))
 }
 
 func find(events []Event, kind EventKind) *Event {
@@ -95,7 +95,7 @@ func TestHit(t *testing.T) {
 	} {
 		g := newTestGame(1)
 		g.Y = c.y
-		g.Pipes = []Pipe{{X: c.pipeX, GapTop: 100}}
+		g.Pipes = []Pipe{{X: c.pipeX, GapTop: 100, Gap: defaultGap}}
 		if got := g.hit(); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
@@ -143,7 +143,7 @@ func TestPipeCrashFallsToTheGround(t *testing.T) {
 	g := newTestGame(1)
 	g.Step(dt60, true)
 	g.Y = 90
-	g.Pipes = []Pipe{{X: birdX, GapTop: 200}}
+	g.Pipes = []Pipe{{X: birdX, GapTop: 200, Gap: defaultGap}}
 	if ev := g.Step(dt60, false); find(ev, EvCrash) == nil || g.State != Falling {
 		t.Fatalf("no crash: %v", ev)
 	}
@@ -182,7 +182,7 @@ func TestBot(t *testing.T) {
 			case EvPoint:
 				points++
 			case EvPipe:
-				if e.GapY-defaultGap/2 < groundY*0.2 || e.GapY+defaultGap/2 > groundY*0.8 {
+				if e.GapY-e.Gap/2 < groundY*0.2-1e-9 || e.GapY+e.Gap/2 > groundY*0.8+1e-9 {
 					t.Errorf("gap at %.1f", e.GapY)
 				}
 			}
@@ -209,5 +209,63 @@ func TestSeed(t *testing.T) {
 	}
 	if reflect.DeepEqual(a, c) {
 		t.Error("two seeds give the same run")
+	}
+}
+
+// The pipes that the game adds start far apart with high gaps, and get harder one
+// by one until the easy start is over; without it, all are the same.
+func TestDifficulty(t *testing.T) {
+	for _, c := range []struct {
+		n            int
+		gap, spacing float64
+	}{{0, 180, 240}, {15, 140, 192}, {30, 100, 144}, {100, 100, 144}} {
+		if gap, spacing := newTestGame(1).difficulty(c.n); gap != c.gap || spacing != c.spacing {
+			t.Errorf("pipe %d: gap %g, spacing %g, want %g, %g", c.n, gap, spacing, c.gap, c.spacing)
+		}
+	}
+	for _, easy := range []bool{true, false} {
+		for _, final := range []float64{minGap, defaultGap, maxGap} {
+			g := NewGame(final, defaultSpeed, easy, rand.New(rand.NewPCG(1, 0)))
+			var at, gaps []float64 // where each pipe entered, in distance scrolled
+			for len(at) < easyPipes+5 {
+				for range g.scroll(1) { // steps of 120 px: never two pipes in one
+					p := g.Pipes[len(g.Pipes)-1]
+					at = append(at, g.Scroll+p.X)
+					gaps = append(gaps, p.Gap)
+					if p.GapTop < groundY*0.2 || p.GapTop+p.Gap > groundY*0.8+1e-9 {
+						t.Errorf("pipe %d: gap from %.1f to %.1f", len(at)-1, p.GapTop, p.GapTop+p.Gap)
+					}
+				}
+			}
+			for i := range len(at) - 1 {
+				ease := 0.0
+				if easy {
+					ease = max(0, 1-float64(i)/easyPipes)
+				}
+				if want := min(final+easyGap*ease, maxGap); math.Abs(gaps[i]-want) > 1e-9 {
+					t.Errorf("easy %v, pipe %d: gap %.2f, want %.2f", easy, i, gaps[i], want)
+				}
+				if d, want := at[i+1]-at[i], pipeSpacing+easySpacing*ease; math.Abs(d-want) > 1e-6 {
+					t.Errorf("easy %v, pipe %d: next at %.2f, want %.2f", easy, i, d, want)
+				}
+			}
+		}
+	}
+}
+
+// Every game starts easy, not only the first.
+func TestEasyStartOfEachGame(t *testing.T) {
+	_, events := playBot(t, 1, 3)
+	first := false
+	for _, e := range events {
+		switch e.Kind {
+		case EvGameStart:
+			first = true
+		case EvPipe:
+			if first && e.Gap != defaultGap+easyGap {
+				t.Errorf("a game starts with a gap of %g", e.Gap)
+			}
+			first = false
+		}
 	}
 }

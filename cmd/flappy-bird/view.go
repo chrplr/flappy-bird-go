@@ -148,7 +148,7 @@ func (v *view) draw(g *Game) (err error) {
 		if err := v.put(pipe, p.X, p.GapTop-pipeH, 0, sdl.FLIP_VERTICAL); err != nil {
 			return err
 		}
-		if err := v.put(pipe, p.X, p.GapTop+g.Gap, 0, sdl.FLIP_NONE); err != nil {
+		if err := v.put(pipe, p.X, p.GapTop+p.Gap, 0, sdl.FLIP_NONE); err != nil {
 			return err
 		}
 	}

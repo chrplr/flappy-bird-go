@@ -28,6 +28,16 @@ for 1 s, and the next one goes back to "Get Ready".
 The same game is a [Gymnasium environment](python/README.md), for
 [fmri-gym](https://github.com/tomov/fmri-gym) and for agents.
 
+## In a browser
+
+Play it at <https://chrplr.github.io/flappy-bird-go/>.
+
+`./build-web.sh` builds a web page of the game into `dist-web/`; to play it, run
+`python3 -m http.server -d dist-web 8080` and open <http://localhost:8080>.
+SPACE, UP, a click or a tap flaps. It is the game alone, for a demonstration: no
+flags, triggers, gamepad or data file, and new pipes each time. It pauses while
+its tab is hidden. `?autoplay` at the end of the address lets the program play.
+
 ## Flags
 
 Besides goxpyriment's own (`-w`, `-d N`, `-s ID`, `-config FILE`,
@@ -36,7 +46,8 @@ Besides goxpyriment's own (`-w`, `-d N`, `-s ID`, `-config FILE`,
 | Flag | Default | Meaning |
 |---|---|---|
 | `-duration S` | 0 | Run duration in s; 0: until ESC |
-| `-gap PX` | 100 | Height of the gaps (60–200); smaller is harder |
+| `-gap PX` | 100 | Height of the gaps (60–200) once the easy start is over; smaller is harder |
+| `-easy-start` | on | Start each game with gaps 80 px higher (up to 200) and pipes 96 px further apart; both extras shrink with each pipe, down to none at the 31st. `-easy-start=false`: the same difficulty throughout, as in v0.1.0 |
 | `-speed PX` | 120 | Scrolling speed in px/s (30–400) |
 | `-scale X` | 0 | Screen pixels per pixel of the pictures; 0: the largest multiple of 0.5 that fits |
 | `-seed N` | 1 | Seed of the pipes and colours, combined with the subject ID |
@@ -99,6 +110,7 @@ of late frames; the `-events.csv` has every flip.
 | `frame` | Frame of the event; for a press, the frame that takes it into account |
 | `bird_y` | Middle of the bird in that frame, in px from the top |
 | `gap_y` | `pipe`, `point`: middle of the gap |
+| `gap_height` | `pipe`, `point`: its height |
 | `key` | `press`: the control, or `autoplay` |
 | `press_event_ms` | `press` matched to a `-button-ttl` press: the kernel's time |
 | `outcome` | `press`: `start`, `flap`, `restart` or `ignored`; `crash`: `pipe` or `ground` |

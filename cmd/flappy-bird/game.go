@@ -29,6 +29,13 @@ const (
 	pipeSpacing = 144.0 // from one pipe to the next, left edge to left edge
 	firstPipe   = 112.0 // scrolled from the start of a game to its first pipe
 
+	// With an easy start, the first pipe of a game has a gap higher by easyGap
+	// and is followed by a space wider by easySpacing. Both extras shrink with
+	// each pipe, down to none from pipe number easyPipes (counted from 0) on.
+	easyGap     = 80.0
+	easySpacing = 96.0
+	easyPipes   = 30
+
 	gravity = 900.0  // px/s²
 	flapV   = -270.0 // px/s
 	maxFall = 300.0  // px/s
@@ -70,6 +77,7 @@ const (
 type Event struct {
 	Kind EventKind
 	GapY float64 // EvPipe, EvPoint: the middle of the gap
+	Gap  float64 // EvPipe, EvPoint: its height
 	Hit  string  // EvCrash: "pipe" or "ground"
 }
 
@@ -85,6 +93,7 @@ const (
 type Pipe struct {
 	X      float64 // left edge
 	GapTop float64
+	Gap    float64 // height of the gap
 	passed bool
 }
 
@@ -97,8 +106,9 @@ type Look struct {
 
 // Game is the state of the game.
 type Game struct {
-	Gap   float64
-	Speed float64
+	Gap       float64 // height of the gaps, once the easy start is over
+	Speed     float64
+	EasyStart bool
 
 	State  State
 	Number int // the current game, from 1; 0 before the first
@@ -112,12 +122,13 @@ type Game struct {
 
 	sinceCrash float64
 	nextPipe   float64 // distance to scroll until the next pipe
+	pipeCount  int     // pipes added since the start of the current game
 	rng        *rand.Rand
 }
 
 // NewGame returns a game in the Ready state.
-func NewGame(gap, speed float64, rng *rand.Rand) *Game {
-	g := &Game{Gap: gap, Speed: speed, rng: rng}
+func NewGame(gap, speed float64, easyStart bool, rng *rand.Rand) *Game {
+	g := &Game{Gap: gap, Speed: speed, EasyStart: easyStart, rng: rng}
 	g.ready()
 	return g
 }
@@ -129,6 +140,7 @@ func (g *Game) ready() {
 	g.Score = 0
 	g.Y, g.V = birdY0, 0
 	g.Pipes = g.Pipes[:0]
+	g.pipeCount = 0
 	g.nextPipe = firstPipe
 	g.Look = Look{Bird: g.rng.IntN(len(birdColors)), Night: g.rng.IntN(2) == 1, Red: g.rng.IntN(2) == 1}
 }
@@ -194,7 +206,7 @@ func (g *Game) Step(dt float64, press bool) []Event {
 			if !p.passed && p.X+pipeW/2 <= birdX+birdW/2 {
 				p.passed = true
 				g.Score++
-				events = append(events, Event{Kind: EvPoint, GapY: p.GapTop + g.Gap/2})
+				events = append(events, Event{Kind: EvPoint, GapY: p.GapTop + p.Gap/2, Gap: p.Gap})
 			}
 		}
 	case Falling:
@@ -231,13 +243,26 @@ func (g *Game) scroll(dt float64) []Event {
 	if g.nextPipe > 0 {
 		return nil
 	}
+	gap, spacing := g.difficulty(g.pipeCount)
+	g.pipeCount++
 	p := Pipe{
 		X:      worldW + g.nextPipe,
-		GapTop: groundY*0.2 + g.rng.Float64()*(groundY*0.6-g.Gap),
+		GapTop: groundY*0.2 + g.rng.Float64()*(groundY*0.6-gap),
+		Gap:    gap,
 	}
-	g.nextPipe += pipeSpacing
+	g.nextPipe += spacing
 	g.Pipes = append(g.Pipes, p)
-	return []Event{{Kind: EvPipe, GapY: p.GapTop + g.Gap/2}}
+	return []Event{{Kind: EvPipe, GapY: p.GapTop + p.Gap/2, Gap: p.Gap}}
+}
+
+// difficulty is the height of the gap of the nth pipe of a game, from 0, and the
+// distance from it to the next one.
+func (g *Game) difficulty(n int) (gap, spacing float64) {
+	if !g.EasyStart {
+		return g.Gap, pipeSpacing
+	}
+	ease := max(0, 1-float64(n)/easyPipes)
+	return min(g.Gap+easyGap*ease, maxGap), pipeSpacing + easySpacing*ease
 }
 
 // hit is what the bird touches: "pipe", "ground" or "". The upper pipe has no
@@ -249,7 +274,7 @@ func (g *Game) hit() string {
 	left, right := birdX+birdInset, birdX+birdW-birdInset
 	top, bottom := g.Y+birdInset, g.Y+birdH-birdInset
 	for _, p := range g.Pipes {
-		if right > p.X && left < p.X+pipeW && (top < p.GapTop || bottom > p.GapTop+g.Gap) {
+		if right > p.X && left < p.X+pipeW && (top < p.GapTop || bottom > p.GapTop+p.Gap) {
 			return "pipe"
 		}
 	}
@@ -264,20 +289,23 @@ func (g *Game) BirdCentre() float64 { return g.Y + birdH/2 }
 const autoplayPoints = 5
 
 // autoplay decides whether to press in the next frame, for -autoplay.
-func autoplay(g *Game) bool {
+func autoplay(g *Game) bool { return autoplayTo(g, autoplayPoints) }
+
+// autoplayTo is autoplay with a score of its own.
+func autoplayTo(g *Game, points int) bool {
 	switch g.State {
 	case Ready:
 		return g.Clock >= 1
 	case GameOver:
 		return g.PressOutcome() == pressRestart
 	case Playing:
-		if g.Score >= autoplayPoints {
+		if g.Score >= points {
 			return false
 		}
 		floor := birdY0 + birdH + 20 // before the first pipe
 		for _, p := range g.Pipes {
 			if p.X+pipeW > birdX {
-				floor = p.GapTop + g.Gap - 10
+				floor = p.GapTop + p.Gap - 10
 				break
 			}
 		}

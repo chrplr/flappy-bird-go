@@ -19,6 +19,6 @@ from .game import Game, State
 
 __all__ = ["OBS_FIELDS", "FlappyBirdGoEnv", "Game", "State"]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 gymnasium.register(id="FlappyBirdGo-v0", entry_point="flappy_bird_go_gym.env:FlappyBirdGoEnv")

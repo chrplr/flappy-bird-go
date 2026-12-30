@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  Copyright (2026) Christophe Pallier <christophe@pallier.org>
+  Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flappy Bird</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1a1a1a; color: #ccc; font-family: system-ui, sans-serif; }
+      body { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; }
+      /* SDL takes the CSS size of the canvas as that of the window. A finger on
+         it flaps: it must not scroll or zoom the page. */
+      #canvas { display: block; flex: none; image-rendering: pixelated; touch-action: none; outline: none; }
+      #hint { margin: 0; font-size: 14px; opacity: 0.7; text-align: center; }
+      #hint a { color: #8ab4f8; }
+      /* The picture fills a phone; the text shows only when something fails. */
+      @media (pointer: coarse) { #hint:not(.error) { display: none; } #hint.error { position: fixed; top: 40%; z-index: 1; opacity: 1; background: #000; padding: 1em; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
+    <p id="hint">SPACE, UP, a click or a tap flaps the wings
+      <a href="https://github.com/chrplr/flappy-bird-go">(source code)</a></p>
+    <script>
+      const canvas = document.getElementById("canvas");
+      const hint = document.getElementById("hint");
+      const fail = (message) => { hint.textContent = message; hint.classList.add("error"); };
+      canvas.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        fail("The browser stopped the graphics: reload the page.");
+      });
+      var Module = { print: (...a) => console.log(...a), printErr: (...a) => console.error(...a), canvas,
+        onAbort: () => fail("The game could not start: reload the page.") };
+      // Phones allow sound only from the end of a tap; SDL asks for it at the start.
+      for (const type of ["pointerup", "touchend"])
+        addEventListener(type, () => { Module.SDL3?.audioContext?.resume(); });
+    </script>
+    <script src="sdl.js" onerror="fail('sdl.js is missing: reload the page.')"></script>
+    <script src="wasm_exec.js" onerror="fail('wasm_exec.js is missing: reload the page.')"></script>
+    <script>
+      const go = new Go();
+      fetch("main.wasm")
+        .then((r) => { if (!r.ok) throw new Error("main.wasm: " + r.status); return r.arrayBuffer(); })
+        .then((bytes) => WebAssembly.instantiate(bytes, go.importObject))
+        .then((r) => go.run(r.instance))
+        .then(() => fail("The game stopped: reload the page."))
+        .catch((e) => { console.error(e); fail("The game could not start: " + e.message); });
+    </script>
+  </body>
+</html>

@@ -107,7 +107,7 @@ def draw(game: Game, look: Look) -> np.ndarray:
     lower, upper = _sprite(pipe_name), _sprite(pipe_name, is_flipped=True)
     for pipe in game.pipes:
         _put(frame, upper, pipe.x, pipe.gap_top - upper.rgb.shape[0])
-        _put(frame, lower, pipe.x, pipe.gap_top + game.gap)
+        _put(frame, lower, pipe.x, pipe.gap_top + pipe.gap)
     # The ground is wider than the world, by a whole number of its stripes.
     base = _sprite("base")
     _put(frame, base, -math.fmod(game.scroll, base.rgb.shape[1] - WORLD_W), GROUND_Y)

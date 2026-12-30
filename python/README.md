@@ -25,7 +25,9 @@ obs, reward, terminated, truncated, info = env.step(1)
 | `render()` | 512 × 288 RGB; there is no `"human"` mode |
 | `env.unwrapped.sound()` | the sound of the last step, `(n, 2)` int16 samples at `sample_rate` (44100 Hz) |
 
-Arguments of `gymnasium.make`: `fps` (60), `gap` (100; 60–200 px), `speed` (120; 30–400 px/s), and `seconds_after_crash` (0), the least time from the crash to the end of the episode.
+Arguments of `gymnasium.make`: `fps` (60), `gap` (100; 60–200 px), `easy_start` (True), `speed` (120; 30–400 px/s), and `seconds_after_crash` (0), the least time from the crash to the end of the episode.
+
+With `easy_start`, the gaps are 80 px higher (up to 200) and the pipes 96 px further apart at the start of an episode; both extras shrink with each pipe, down to none at the 31st. `easy_start=False` gives the same difficulty throughout.
 
 An episode is a function of the seed of `reset` and of the actions. The seeds are not those of the Go program: the same number gives other pipes there.
 
@@ -41,6 +43,8 @@ uv run nigym play --subject sub-test --ses 1 --run 1 --dummy-trigger \
 ```
 
 `uv sync` removes the package, as it is not in fmri-gym's lock file; install it again after it.
+
+To upgrade, run the first two commands again, with `--reinstall-package flappy-bird-go-gym` in the first: the curriculum needs the version of the package it comes with.
 
 [`curricula/flappy_bird.json`](curricula/flappy_bird.json) is 5 minutes of games: UP leaves the instructions, SPACE flaps. For another device, change `controls` and `controls_to_dismiss`. Two things to know:
 

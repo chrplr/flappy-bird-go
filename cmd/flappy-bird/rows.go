@@ -1,6 +1,8 @@
 // Copyright (2026) Christophe Pallier <christophe@pallier.org>
 // Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
 
+//go:build !js
+
 package main
 
 import (
@@ -16,7 +18,7 @@ import (
 
 // columns are the columns of the data file, after the subject's.
 var columns = []string{"event_type", "onset_ms", "ttl_code", "game", "frame", "score",
-	"bird_y", "gap_y", "key", "press_event_ms", "outcome"}
+	"bird_y", "gap_y", "gap_height", "key", "press_event_ms", "outcome"}
 
 // row is one line of the data file.
 type row struct {
@@ -28,6 +30,7 @@ type row struct {
 	score   int
 	birdY   float64
 	gapY    float64 // 0: none
+	gap     float64 // height of the gap, 0: none
 	key     string
 	outcome string
 	pressNS uint64 // for a press matched to a -button-ttl press, the kernel's time of the press
@@ -106,14 +109,14 @@ func (w row) fields(t0NS uint64) []any {
 	if w.code != 0 {
 		code = int(w.code)
 	}
-	birdY, gapY := "", ""
+	birdY, gapY, gap := "", "", ""
 	if w.frame >= 0 {
 		frame, birdY = w.frame, px(w.birdY)
 	}
 	if w.gapY != 0 {
-		gapY = px(w.gapY)
+		gapY, gap = px(w.gapY), px(w.gap)
 	}
-	return []any{w.event, ms(w.tsNS), code, w.game, frame, w.score, birdY, gapY, w.key, ms(w.pressNS), w.outcome}
+	return []any{w.event, ms(w.tsNS), code, w.game, frame, w.score, birdY, gapY, gap, w.key, ms(w.pressNS), w.outcome}
 }
 
 // ttlCode is one of the program's TTL codes and the flag that sets it.

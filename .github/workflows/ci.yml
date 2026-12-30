@@ -60,6 +60,11 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Vet and build the web page
+        run: |
+          GOOS=js GOARCH=wasm go vet ./cmd/flappy-bird
+          ./build-web.sh
+
       - name: Cross-compile and package
         run: ./package.sh "${{ github.ref_type == 'tag' && github.ref_name || '0.0.0' }}"
 

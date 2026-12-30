@@ -48,8 +48,10 @@ class FlappyBirdGoEnv(gym.Env[np.ndarray, int]):
 
     :param render_mode: ``"rgb_array"``, 512 × 288 pixels, or ``None``.
     :param fps: steps per second at which the game is at its real speed.
-    :param gap: height of the gaps, in px; smaller is harder.
+    :param gap: height of the gaps, in px, once the easy start is over; smaller is harder.
     :param speed: scrolling speed, in px/s.
+    :param easy_start: whether an episode starts with higher gaps, further apart, which get harder
+        with each pipe until the 31st; else all are the same.
     :param seconds_after_crash: the least time from the crash to the end of the episode, for a
         person to see and hear it.
     :raises ValueError: a parameter out of its range.
@@ -62,6 +64,7 @@ class FlappyBirdGoEnv(gym.Env[np.ndarray, int]):
 
     def __init__(self, render_mode: str | None = None, fps: float = 60,
                  gap: float = rules.DEFAULT_GAP, speed: float = rules.DEFAULT_SPEED,
+                 easy_start: bool = True,
                  seconds_after_crash: float = 0.0) -> None:
         if render_mode not in (None, *self.metadata["render_modes"]):
             raise ValueError(f"render_mode: {render_mode!r} is not one of "
@@ -73,6 +76,7 @@ class FlappyBirdGoEnv(gym.Env[np.ndarray, int]):
         self.render_mode = render_mode
         self.metadata = {**self.metadata, "render_fps": fps}
         self._fps, self._gap, self._speed = fps, float(gap), float(speed)
+        self._easy_start = bool(easy_start)
         self._seconds_after_crash = seconds_after_crash
 
         top, bottom = 0.2 * rules.GROUND_Y, 0.8 * rules.GROUND_Y
@@ -98,7 +102,7 @@ class FlappyBirdGoEnv(gym.Env[np.ndarray, int]):
         self._look = Look(bird=BIRD_COLORS[int(self.np_random.random() * len(BIRD_COLORS))],
                           is_night=bool(self.np_random.random() < 0.5),
                           has_red_pipes=bool(self.np_random.random() < 0.5))
-        self._game = Game(self._gap, self._speed, self.np_random)
+        self._game = Game(self._gap, self._speed, self._easy_start, self.np_random)
         self._mixer = Mixer(self._fps)
         self._sound = None
         self._is_button_down = False
@@ -134,7 +138,7 @@ class FlappyBirdGoEnv(gym.Env[np.ndarray, int]):
 
     def _observation(self) -> np.ndarray:
         game = self._game
-        pipes = [(pipe.x, pipe.gap_top, pipe.gap_top + game.gap) for pipe in game.pipes_ahead()]
+        pipes = [(pipe.x, pipe.gap_top, pipe.gap_top + pipe.gap) for pipe in game.pipes_ahead()]
         first, second = (pipes + [self._no_pipe] * 2)[:2]
         return np.array((game.state, game.y, game.v, self._is_button_down, *first, *second),
                         np.float32)

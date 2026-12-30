@@ -16,7 +16,7 @@
         ]
       },
       "## fps": "The two fps must be equal, or the game is not at its real speed.",
-      "env_kwargs": {"fps": 60, "gap": 100, "speed": 120, "seconds_after_crash": 1.0},
+      "env_kwargs": {"fps": 60, "gap": 100, "speed": 120, "easy_start": true, "seconds_after_crash": 1.0},
       "controls": {"": 0, "SPACE": 1},
       "hud": {"show_score": false},
       "mode": "duration", "duration": 300.0, "fps": 60
